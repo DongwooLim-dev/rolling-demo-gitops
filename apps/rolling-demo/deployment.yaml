@@ -1,0 +1,50 @@
+apiVersion: apps/v1 # Deployment 리소스에 사용하는 Kubernetes API 그룹과 버전
+kind: Deployment # Pod의 복제 수와 배포 업데이트를 관리하는 리소스
+metadata: # Deployment 자체의 식별 정보
+  name: rolling-demo # Deployment 이름
+  namespace: demo # Deployment를 생성할 네임스페이스
+spec: # Deployment의 원하는 상태
+  replicas: 3 # 유지할 목표 Pod 수
+  revisionHistoryLimit: 5 # 롤백 이력을 위해 보존할 이전 ReplicaSet 수
+  minReadySeconds: 5 # Pod가 Ready 상태를 연속 유지해야 Available로 인정되는 시간(초)
+  progressDeadlineSeconds: 180 # 진행 정체 판단 기한(초); 초과 시 실패 상태를 보고하며 자동 롤백하지 않음
+  strategy: # Pod 업데이트 전략
+    type: RollingUpdate # 기존 Pod를 새 Pod로 점진적으로 교체
+    rollingUpdate: # 롤링 업데이트 중 Pod 수 조절 설정
+      maxSurge: 1 # 목표 replica 수보다 추가 생성할 수 있는 Pod 수; 종료 중인 Pod는 별도 고려
+      maxUnavailable: 0 # 업데이트 중 허용할 unavailable Pod 수; 외부 장애까지 가용성을 보장하지는 않음
+  selector: # 이 Deployment가 관리할 Pod를 선택하는 조건
+    matchLabels: # 지정한 레이블이 일치하는 Pod 선택
+      app: rolling-demo # Pod 템플릿의 레이블과 일치해야 하는 선택 조건
+  template: # 생성할 Pod의 템플릿
+    metadata: # Pod의 메타데이터
+      labels: # Pod에 부여할 레이블
+        app: rolling-demo # Deployment 선택 조건과 일치하는 애플리케이션 레이블
+    spec: # Pod 실행 설정
+      terminationGracePeriodSeconds: 20 # 정상 종료를 기다리는 유예 시간(초); 경과 후 강제 종료될 수 있음
+      containers: # Pod에서 실행할 컨테이너 목록
+        - name: app # Pod 내 컨테이너 이름
+          image: woodiholiday/rolling-demo:bootstrap # 실행할 컨테이너 이미지와 태그
+          imagePullPolicy: IfNotPresent # 노드에 이미지가 없을 때 가져옴; 같은 태그의 최신 이미지를 항상 받지는 않음
+          ports: # 컨테이너 포트 선언; 이 설정만으로 외부에 노출되지는 않음
+            - name: http # 프로브 등에서 참조할 포트 이름
+              containerPort: 8080 # 애플리케이션이 수신할 컨테이너 포트 번호
+          readinessProbe: # 트래픽 수신 준비 여부 검사; 실패 자체로 컨테이너를 재시작하지 않음
+            httpGet: # HTTP GET 응답으로 검사; 상태 코드 200~399를 성공으로 판단
+              path: /readyz # 준비 상태 확인 경로
+              port: http # 이름이 http인 컨테이너 포트 사용
+            initialDelaySeconds: 2 # 컨테이너 시작 후 첫 readiness 검사까지의 대기 시간(초)
+            periodSeconds: 2 # readiness 검사 주기(초); Ready가 아니면 더 자주 검사될 수 있음
+          livenessProbe: # 생존 상태 검사; 연속 실패가 임계값에 도달하면 컨테이너 재시작
+            httpGet: # HTTP GET 응답으로 검사; 상태 코드 200~399를 성공으로 판단
+              path: /healthz # 생존 상태 확인 경로
+              port: http # 이름이 http인 컨테이너 포트 사용
+            initialDelaySeconds: 5 # 컨테이너 시작 후 첫 liveness 검사까지의 대기 시간(초)
+            periodSeconds: 5 # liveness 검사 주기(초)
+          resources: # 컨테이너의 자원 요청량과 사용 제한
+            requests: # 스케줄러의 노드 배치 판단에 사용하는 자원 요청량
+              cpu: 50m # CPU 요청량 0.05코어; CPU 사용 상한이 아님
+              memory: 32Mi # 메모리 요청량 32MiB; 메모리 사용 상한이 아님
+            limits: # 컨테이너에 적용할 자원 사용 제한
+              cpu: 250m # CPU 제한 0.25코어; 제한에 도달하면 CPU 사용이 throttling될 수 있음
+              memory: 128Mi # 메모리 제한 128MiB; 초과 시 OOM 종료될 수 있음
