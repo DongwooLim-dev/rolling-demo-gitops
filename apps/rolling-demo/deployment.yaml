@@ -24,7 +24,7 @@ spec: # Deployment의 원하는 상태
       terminationGracePeriodSeconds: 20 # 정상 종료를 기다리는 유예 시간(초); 경과 후 강제 종료될 수 있음
       containers: # Pod에서 실행할 컨테이너 목록
         - name: app # Pod 내 컨테이너 이름
-          image: woodiholiday/rolling-demo:sha-5ba0487c454a1f8b7281d5abe5b7e4a5cdaa63a0-46221980654-1 # 실행할 컨테이너 이미지와 태그
+          image: woodiholiday/rolling-demo:sha-5ba0487c454a1f8b7281d5abe5b7e4a5cdaa63a0-46222026211-1 # 실행할 컨테이너 이미지와 태그
           imagePullPolicy: IfNotPresent # 노드에 이미지가 없을 때 가져옴; 같은 태그의 최신 이미지를 항상 받지는 않음
           ports: # 컨테이너 포트 선언; 이 설정만으로 외부에 노출되지는 않음
             - name: http # 프로브 등에서 참조할 포트 이름
